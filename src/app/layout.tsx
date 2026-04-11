@@ -13,9 +13,31 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://matthewgennarelli.com"),
   title: "Matt Gennarelli — AI Engineer",
   description:
     "AI engineer who builds and ships LLM-powered products. Chat with my AI resume to learn about my background.",
+  icons: {
+    icon: [
+      { url: "/favicon.svg", type: "image/svg+xml" },
+    ],
+  },
+  openGraph: {
+    title: "Matt Gennarelli — AI Engineer",
+    description:
+      "AI engineer who builds and ships LLM-powered products. Chat with my AI resume to learn about my background.",
+    url: "https://matthewgennarelli.com",
+    siteName: "Matt Gennarelli",
+    images: [{ url: "/headshot.jpg", width: 800, height: 800 }],
+    type: "website",
+  },
+  twitter: {
+    card: "summary",
+    title: "Matt Gennarelli — AI Engineer",
+    description:
+      "AI engineer who builds and ships LLM-powered products. Chat with my AI resume to learn about my background.",
+    images: ["/headshot.jpg"],
+  },
 };
 
 export default function RootLayout({

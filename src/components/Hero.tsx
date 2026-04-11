@@ -1,3 +1,4 @@
+import Image from "next/image";
 import { FileDown, MapPin, Mail } from "lucide-react";
 
 function GitHubIcon({ className }: { className?: string }) {
@@ -18,8 +19,19 @@ function LinkedInIcon({ className }: { className?: string }) {
 
 export default function Hero() {
   return (
-    <section className="shrink-0 w-full border-b border-border px-6 py-8 md:py-12">
+    <section className="shrink-0 w-full border-b border-border px-6 py-6 md:py-10">
       <div className="mx-auto max-w-2xl text-center">
+        <div className="mb-4">
+          <Image
+            src="/headshot.jpg"
+            alt="Matt Gennarelli"
+            width={150}
+            height={150}
+            className="mx-auto h-28 w-28 sm:h-[150px] sm:w-[150px] rounded-full border-2 border-border shadow-lg shadow-black/20 object-cover"
+            priority
+          />
+        </div>
+
         <div className="mb-3 inline-flex items-center gap-2 rounded-full border border-border bg-surface px-3 py-1 text-xs text-text-secondary">
           <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
           Open to full-time roles &amp; contract work
