@@ -26,7 +26,7 @@ export default function Hero() {
         </div>
 
         <h1 className="text-4xl font-bold tracking-tight sm:text-5xl bg-gradient-to-b from-white to-text-secondary bg-clip-text text-transparent">
-          Matt Gennarelli
+          Matthew Gennarelli
         </h1>
 
         <p className="mt-3 text-sm leading-relaxed text-text-secondary sm:text-base max-w-lg mx-auto">
