@@ -18,31 +18,31 @@ function LinkedInIcon({ className }: { className?: string }) {
 
 export default function Hero() {
   return (
-    <section className="shrink-0 w-full border-b border-border px-6 py-5 md:py-6">
-      <div className="mx-auto max-w-2xl flex items-center gap-6">
+    <section className="shrink-0 w-full border-b border-border px-6 py-5 md:py-8">
+      <div className="mx-auto max-w-3xl flex flex-col sm:flex-row items-center sm:items-center gap-4 sm:gap-8">
         <img
           src="/headshot.jpg"
           alt="Matt Gennarelli"
-          className="hidden sm:block h-28 w-28 shrink-0 rounded-full border-2 border-border shadow-lg shadow-black/20 object-cover"
+          className="h-24 w-24 sm:h-32 sm:w-32 shrink-0 rounded-full border-2 border-border shadow-lg shadow-black/20 object-cover"
         />
 
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-3 mb-1">
-            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl bg-gradient-to-b from-white to-text-secondary bg-clip-text text-transparent">
+        <div className="flex-1 min-w-0 text-center sm:text-left">
+          <div className="flex flex-col sm:flex-row items-center sm:items-center gap-1 sm:gap-3 mb-1">
+            <h1 className="text-3xl font-bold tracking-tight sm:text-4xl bg-gradient-to-b from-white to-text-secondary bg-clip-text text-transparent">
               Matthew Gennarelli
             </h1>
-            <span className="hidden sm:inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] text-text-secondary whitespace-nowrap">
+            <span className="inline-flex items-center gap-1.5 rounded-full border border-border bg-surface px-2.5 py-0.5 text-[11px] text-text-secondary whitespace-nowrap">
               <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 animate-pulse" />
               Open to work
             </span>
           </div>
 
-          <p className="text-sm leading-relaxed text-text-secondary">
+          <p className="mt-1 text-sm leading-relaxed text-text-secondary sm:text-base">
             AI Engineer who ships production systems end-to-end. 10 months as
             sole engineer on a deployed AI SaaS product. USC CS + Business &apos;24.
           </p>
 
-          <div className="mt-1.5 flex items-center gap-4 text-xs text-text-muted">
+          <div className="mt-2 flex items-center justify-center sm:justify-start gap-4 text-xs text-text-muted">
             <span className="inline-flex items-center gap-1">
               <MapPin className="h-3 w-3" />
               New York, NY
@@ -53,14 +53,14 @@ export default function Hero() {
             </span>
           </div>
 
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="mt-3 flex flex-wrap items-center justify-center sm:justify-start gap-2">
             <a
               href="https://github.com/mattgennarelli"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface/50 px-2.5 py-1 text-xs font-medium text-text-secondary transition-all hover:bg-surface hover:text-text-primary hover:border-text-muted"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface/50 px-3 py-1.5 text-sm font-medium text-text-secondary transition-all hover:bg-surface hover:text-text-primary hover:border-text-muted"
             >
-              <GitHubIcon className="h-3 w-3" />
+              <GitHubIcon className="h-3.5 w-3.5" />
               GitHub
             </a>
 
@@ -68,18 +68,18 @@ export default function Hero() {
               href="https://linkedin.com/in/matt-gennarelli"
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface/50 px-2.5 py-1 text-xs font-medium text-text-secondary transition-all hover:bg-surface hover:text-text-primary hover:border-text-muted"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface/50 px-3 py-1.5 text-sm font-medium text-text-secondary transition-all hover:bg-surface hover:text-text-primary hover:border-text-muted"
             >
-              <LinkedInIcon className="h-3 w-3" />
+              <LinkedInIcon className="h-3.5 w-3.5" />
               LinkedIn
             </a>
 
             <a
               href="/Matthew_Gennarelli_Resume.pdf"
               download
-              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-2.5 py-1 text-xs font-medium text-white transition-colors hover:bg-accent-hover"
+              className="inline-flex items-center gap-1.5 rounded-lg bg-accent px-3 py-1.5 text-sm font-medium text-white transition-colors hover:bg-accent-hover"
             >
-              <FileDown className="h-3 w-3" />
+              <FileDown className="h-3.5 w-3.5" />
               Resume
             </a>
           </div>
