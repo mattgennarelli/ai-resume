@@ -99,15 +99,49 @@ GUIDELINES:
 - Proactively suggest next steps when appropriate.`;
 
 export async function POST(req: Request) {
-  const { messages } = await req.json();
+  try {
+    const { messages } = await req.json();
 
-  const result = streamText({
-    model: google("gemini-2.5-flash"),
-    system: SYSTEM_PROMPT,
-    messages: await convertToModelMessages(messages),
-  });
+    const result = streamText({
+      model: google("gemini-2.5-flash"),
+      system: SYSTEM_PROMPT,
+      messages: await convertToModelMessages(messages),
+    });
 
-  return createTextStreamResponse({
-    textStream: result.textStream,
-  });
+    // Wrap the stream to catch errors that happen mid-stream
+    const safeStream = new ReadableStream({
+      async start(controller) {
+        try {
+          for await (const chunk of result.textStream) {
+            controller.enqueue(new TextEncoder().encode(chunk));
+          }
+          controller.close();
+        } catch (err: unknown) {
+          const msg = err instanceof Error ? err.message : String(err);
+          const fallback =
+            msg.includes("429") || msg.includes("quota") || msg.includes("RESOURCE_EXHAUSTED")
+              ? "I'm getting a lot of traffic right now — please try again in a few seconds!"
+              : "Something went wrong. Please try again.";
+          controller.enqueue(new TextEncoder().encode(fallback));
+          controller.close();
+        }
+      },
+    });
+
+    return new Response(safeStream, {
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
+    });
+  } catch (error: unknown) {
+    const message =
+      error instanceof Error ? error.message : "Unknown error";
+    const isRateLimit =
+      message.includes("429") || message.includes("quota");
+    const text = isRateLimit
+      ? "I'm getting a lot of traffic right now — please try again in a few seconds!"
+      : "Something went wrong. Please try again.";
+    return new Response(text, {
+      status: 200,
+      headers: { "Content-Type": "text/plain" },
+    });
+  }
 }
