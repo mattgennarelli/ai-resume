@@ -24,6 +24,9 @@ export default function Chat() {
   const [isLoading, setIsLoading] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
+  const sessionIdRef = useRef<string>(crypto.randomUUID());
+  const pageReferrerRef = useRef<string>("");
+  const utmRef = useRef<Record<string, string>>({});
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -33,6 +36,15 @@ export default function Chat() {
 
   useEffect(() => {
     inputRef.current?.focus();
+    // Capture referrer and UTM params on mount
+    pageReferrerRef.current = document.referrer;
+    const params = new URLSearchParams(window.location.search);
+    const utm: Record<string, string> = {};
+    for (const key of ["utm_source", "utm_medium", "utm_campaign"]) {
+      const val = params.get(key);
+      if (val) utm[key] = val;
+    }
+    utmRef.current = utm;
   }, []);
 
   const sendMessage = useCallback(
@@ -64,6 +76,9 @@ export default function Chat() {
               role: m.role,
               parts: [{ type: "text", text: m.content }],
             })),
+            sessionId: sessionIdRef.current,
+            pageReferrer: pageReferrerRef.current,
+            utm: utmRef.current,
           }),
         });
 

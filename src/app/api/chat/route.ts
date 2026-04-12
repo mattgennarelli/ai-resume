@@ -112,7 +112,7 @@ export async function POST(req: Request) {
   const region = req.headers.get("x-vercel-ip-country-region") ?? null;
 
   try {
-    const { messages } = await req.json();
+    const { messages, sessionId, pageReferrer, utm } = await req.json();
 
     // Extract the latest user message for logging
     const lastUserMsg =
@@ -163,9 +163,14 @@ export async function POST(req: Request) {
         } finally {
           // Log asynchronously — don't block the response
           logInteraction({
+            session_id: sessionId ?? null,
             visitor_ip: visitorIp,
             user_agent: userAgent,
             referer: referer,
+            page_referrer: pageReferrer ?? null,
+            utm_source: utm?.utm_source ?? null,
+            utm_medium: utm?.utm_medium ?? null,
+            utm_campaign: utm?.utm_campaign ?? null,
             country: country,
             city: city,
             region: region,
@@ -193,9 +198,14 @@ export async function POST(req: Request) {
 
     // Log the error
     logInteraction({
+      session_id: null,
       visitor_ip: visitorIp,
       user_agent: userAgent,
       referer: referer,
+      page_referrer: null,
+      utm_source: null,
+      utm_medium: null,
+      utm_campaign: null,
       country: country,
       city: city,
       region: region,

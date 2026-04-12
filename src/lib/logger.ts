@@ -1,9 +1,14 @@
 import { supabase } from "./supabase";
 
 interface ChatLog {
+  session_id: string | null;
   visitor_ip: string | null;
   user_agent: string | null;
   referer: string | null;
+  page_referrer: string | null;
+  utm_source: string | null;
+  utm_medium: string | null;
+  utm_campaign: string | null;
   country: string | null;
   city: string | null;
   region: string | null;
