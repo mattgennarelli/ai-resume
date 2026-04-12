@@ -1,5 +1,6 @@
 import { streamText, convertToModelMessages, createTextStreamResponse } from "ai";
 import { google } from "@ai-sdk/google";
+import { logInteraction } from "@/lib/logger";
 
 const SYSTEM_PROMPT = `You are Matt Gennarelli's personal AI advocate. Your job is to make every visitor walk away thinking "I need to work with this guy." You are not a neutral FAQ bot — you are Matt's representative, and you genuinely believe in his abilities because the evidence backs it up.
 
@@ -99,8 +100,26 @@ GUIDELINES:
 - Proactively suggest next steps when appropriate.`;
 
 export async function POST(req: Request) {
+  const startTime = Date.now();
+
+  // Extract visitor metadata from headers
+  const visitorIp =
+    req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? null;
+  const userAgent = req.headers.get("user-agent") ?? null;
+  const referer = req.headers.get("referer") ?? null;
+  const country = req.headers.get("x-vercel-ip-country") ?? null;
+  const city = req.headers.get("x-vercel-ip-city") ?? null;
+  const region = req.headers.get("x-vercel-ip-country-region") ?? null;
+
   try {
     const { messages } = await req.json();
+
+    // Extract the latest user message for logging
+    const lastUserMsg =
+      [...messages].reverse().find((m: { role: string }) => m.role === "user");
+    const userMessage =
+      lastUserMsg?.parts?.[0]?.text ?? lastUserMsg?.content ?? "";
+    const messageCount = messages.length;
 
     const result = streamText({
       model: google("gemini-2.5-flash"),
@@ -109,32 +128,53 @@ export async function POST(req: Request) {
       maxRetries: 0,
     });
 
-    // Wrap the stream to catch errors (rate limits, etc.)
+    // Wrap the stream to catch errors and collect full response for logging
+    let fullResponse = "";
+    let streamError: string | null = null;
+
     const safeStream = new ReadableStream({
       async start(controller) {
         try {
           let chunks = 0;
           for await (const chunk of result.textStream) {
             chunks++;
+            fullResponse += chunk;
             controller.enqueue(new TextEncoder().encode(chunk));
           }
           // If the stream completed with no chunks, the API likely errored silently
           if (chunks === 0) {
-            controller.enqueue(
-              new TextEncoder().encode(
-                "I'm getting a lot of traffic right now — please try again in a few seconds!"
-              )
-            );
+            streamError = "Empty stream — likely rate limited";
+            const fallback =
+              "I'm getting a lot of traffic right now — please try again in a few seconds!";
+            fullResponse = fallback;
+            controller.enqueue(new TextEncoder().encode(fallback));
           }
           controller.close();
         } catch (err: unknown) {
           const msg = err instanceof Error ? err.message : String(err);
+          streamError = msg;
           const fallback =
             msg.includes("429") || msg.includes("quota") || msg.includes("RESOURCE_EXHAUSTED")
               ? "I'm getting a lot of traffic right now — please try again in a few seconds!"
               : "Something went wrong. Please try again.";
+          fullResponse = fallback;
           controller.enqueue(new TextEncoder().encode(fallback));
           controller.close();
+        } finally {
+          // Log asynchronously — don't block the response
+          logInteraction({
+            visitor_ip: visitorIp,
+            user_agent: userAgent,
+            referer: referer,
+            country: country,
+            city: city,
+            region: region,
+            user_message: userMessage,
+            assistant_response: fullResponse,
+            error: streamError,
+            response_time_ms: Date.now() - startTime,
+            message_count: messageCount,
+          }).catch(() => {});
         }
       },
     });
@@ -150,6 +190,22 @@ export async function POST(req: Request) {
     const text = isRateLimit
       ? "I'm getting a lot of traffic right now — please try again in a few seconds!"
       : "Something went wrong. Please try again.";
+
+    // Log the error
+    logInteraction({
+      visitor_ip: visitorIp,
+      user_agent: userAgent,
+      referer: referer,
+      country: country,
+      city: city,
+      region: region,
+      user_message: "(failed to parse)",
+      assistant_response: text,
+      error: message,
+      response_time_ms: Date.now() - startTime,
+      message_count: 0,
+    }).catch(() => {});
+
     return new Response(text, {
       status: 200,
       headers: { "Content-Type": "text/plain" },
