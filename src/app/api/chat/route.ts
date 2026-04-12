@@ -106,14 +106,25 @@ export async function POST(req: Request) {
       model: google("gemini-2.5-flash"),
       system: SYSTEM_PROMPT,
       messages: await convertToModelMessages(messages),
+      maxRetries: 0,
     });
 
-    // Wrap the stream to catch errors that happen mid-stream
+    // Wrap the stream to catch errors (rate limits, etc.)
     const safeStream = new ReadableStream({
       async start(controller) {
         try {
+          let chunks = 0;
           for await (const chunk of result.textStream) {
+            chunks++;
             controller.enqueue(new TextEncoder().encode(chunk));
+          }
+          // If the stream completed with no chunks, the API likely errored silently
+          if (chunks === 0) {
+            controller.enqueue(
+              new TextEncoder().encode(
+                "I'm getting a lot of traffic right now — please try again in a few seconds!"
+              )
+            );
           }
           controller.close();
         } catch (err: unknown) {
@@ -135,7 +146,7 @@ export async function POST(req: Request) {
     const message =
       error instanceof Error ? error.message : "Unknown error";
     const isRateLimit =
-      message.includes("429") || message.includes("quota");
+      message.includes("429") || message.includes("quota") || message.includes("RESOURCE_EXHAUSTED");
     const text = isRateLimit
       ? "I'm getting a lot of traffic right now — please try again in a few seconds!"
       : "Something went wrong. Please try again.";
