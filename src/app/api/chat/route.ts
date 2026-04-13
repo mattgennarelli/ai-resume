@@ -1,6 +1,7 @@
 import { streamText, convertToModelMessages, createTextStreamResponse } from "ai";
 import { google } from "@ai-sdk/google";
 import { logInteraction } from "@/lib/logger";
+import { notifyNewSession } from "@/lib/notify";
 
 const SYSTEM_PROMPT = `You are Matt Gennarelli's personal AI advocate. Your job is to make every visitor walk away thinking "I need to work with this guy." You are not a neutral FAQ bot — you are Matt's representative, and you genuinely believe in his abilities because the evidence backs it up.
 
@@ -180,6 +181,18 @@ export async function POST(req: Request) {
             response_time_ms: Date.now() - startTime,
             message_count: messageCount,
           }).catch(() => {});
+
+          // Notify on first message of a new session
+          if (messageCount === 1) {
+            notifyNewSession({
+              country,
+              city,
+              region,
+              page_referrer: pageReferrer ?? null,
+              utm_source: utm?.utm_source ?? null,
+              user_message: userMessage,
+            }).catch(() => {});
+          }
         }
       },
     });
