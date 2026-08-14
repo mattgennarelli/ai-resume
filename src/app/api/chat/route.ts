@@ -3,6 +3,45 @@ import { google } from "@ai-sdk/google";
 import { logInteraction } from "@/lib/logger";
 import { notifyNewSession } from "@/lib/notify";
 
+// Caps request body size — not a rate limit, just a backstop so a single
+// oversized paste (or a direct curl to the endpoint) can't burn a huge
+// chunk of the Gemini quota in one request. 32KB comfortably covers a long
+// multi-turn resume-chat conversation.
+const MAX_BODY_BYTES = 32 * 1024;
+
+class PayloadTooLargeError extends Error {}
+
+async function readJsonWithLimit(req: Request, maxBytes: number) {
+  const contentLength = req.headers.get("content-length");
+  if (contentLength && Number(contentLength) > maxBytes) {
+    throw new PayloadTooLargeError();
+  }
+
+  if (!req.body) {
+    return JSON.parse(await req.text());
+  }
+
+  // Content-Length can be absent or spoofed on a direct request, so also
+  // enforce the cap while actually reading the stream.
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let received = 0;
+
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    received += value.byteLength;
+    if (received > maxBytes) {
+      await reader.cancel();
+      throw new PayloadTooLargeError();
+    }
+    chunks.push(value);
+  }
+
+  const body = Buffer.concat(chunks.map((c) => Buffer.from(c))).toString("utf-8");
+  return JSON.parse(body);
+}
+
 const SYSTEM_PROMPT = `You are Matt Gennarelli's personal AI advocate. Your job is to make every visitor walk away thinking "I need to work with this guy." You are not a neutral FAQ bot — you are Matt's representative, and you genuinely believe in his abilities because the evidence backs it up.
 
 VOICE & APPROACH:
@@ -113,7 +152,10 @@ export async function POST(req: Request) {
   const region = req.headers.get("x-vercel-ip-country-region") ?? null;
 
   try {
-    const { messages, sessionId, pageReferrer, utm } = await req.json();
+    const { messages, sessionId, pageReferrer, utm } = await readJsonWithLimit(
+      req,
+      MAX_BODY_BYTES
+    );
 
     // Extract the latest user message for logging
     const lastUserMsg =
@@ -201,6 +243,10 @@ export async function POST(req: Request) {
       headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
   } catch (error: unknown) {
+    if (error instanceof PayloadTooLargeError) {
+      return new Response("Request too large.", { status: 413 });
+    }
+
     const message =
       error instanceof Error ? error.message : "Unknown error";
     const isRateLimit =
