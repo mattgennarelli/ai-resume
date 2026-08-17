@@ -2,30 +2,31 @@ import { ExternalLink } from "lucide-react";
 
 const PROJECTS = [
   {
-    name: "PureStrykAI",
+    name: "PureStrykAI (now Neustryk)",
     description:
-      "Cross-platform AI desktop app for golf swing analysis. Deployed to 4 facilities.",
+      "Cross-platform AI desktop app for biomechanics analysis. Sole engineer, zero to 4 facilities and 30+ active users.",
     tags: ["React/TS", "Tauri", "FastAPI", "GPT-5", "PostgreSQL"],
-  },
-  {
-    name: "Property Manager AI",
-    description:
-      "Autonomous email triage agent. Classifies intent, generates replies, runs without human intervention.",
-    tags: ["Python", "OpenAI API", "FastAPI", "Pydantic"],
-    github: "https://github.com/mattgennarelli/property-manager-agent",
   },
   {
     name: "BracketBrain",
     description:
-      "NCAA prediction engine. Monte Carlo simulation trained on 1,000+ games. 19,700 lines Python.",
-    tags: ["Python", "NumPy/SciPy", "FastAPI", "GitHub Actions"],
-    github: "https://github.com/mattgennarelli/bracketbrain",
+      "NCAA tournament predictor. Monte Carlo sim over 1,071 games, 7-source pipeline, champion top-3 in 15 of 17 tournaments at 0.166 Brier.",
+    tags: ["Python", "FastAPI", "NumPy/SciPy", "BeautifulSoup", "GitHub Actions"],
+    link: "https://bracket-brain.onrender.com",
   },
   {
-    name: "TheSpot",
+    name: "Portfolio Intel",
     description:
-      "AI-powered venue discovery mobile app with personalized recommendations and social planning.",
-    tags: ["React Native", "Expo", "TypeScript", "Supabase", "Mapbox"],
+      "Investment intelligence platform tracking ~3,000 equities. Multi-factor scoring plus Claude-generated, citation-grounded bull/bear theses.",
+    tags: ["Python", "FastAPI", "Next.js", "Supabase/pgvector", "Anthropic API"],
+    link: "https://github.com/mattgennarelli/portfolio-intel",
+  },
+  {
+    name: "AI Resume",
+    description:
+      "Conversational AI interface for resume Q&A — this site. Gemini-powered, server-side streaming, resume-grounded.",
+    tags: ["Next.js 16", "TypeScript", "Vercel AI SDK", "Gemini API", "Supabase"],
+    link: "https://github.com/mattgennarelli/ai-resume",
   },
 ];
 
@@ -46,9 +47,9 @@ export default function Projects() {
                 <h3 className="text-sm font-semibold text-text-primary">
                   {p.name}
                 </h3>
-                {p.github && (
+                {p.link && (
                   <a
-                    href={p.github}
+                    href={p.link}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="text-text-muted hover:text-accent transition-colors"

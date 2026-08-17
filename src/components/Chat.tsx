@@ -6,7 +6,7 @@ import ReactMarkdown from "react-markdown";
 
 const STARTERS = [
   "What has Matt built?",
-  "Tell me about PureStrykAI",
+  "Tell me about BracketBrain",
   "What kind of roles is Matt targeting?",
   "What's his AI/LLM experience?",
   "Why should I hire Matt?",
