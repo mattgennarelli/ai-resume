@@ -4,29 +4,36 @@ const PROJECTS = [
   {
     name: "PureStrykAI (now Neustryk)",
     description:
-      "Cross-platform AI desktop app for biomechanics analysis. Sole engineer, zero to 4 facilities and 30+ active users.",
-    tags: ["React/TS", "Tauri", "FastAPI", "GPT-5", "PostgreSQL"],
+      "Shipped a cross-platform AI desktop application from zero to production across 4 facilities and 30+ active users — sole engineer across 10 months, owning the full product lifecycle from CEO requirements through architecture, development, and deployment.",
+    tags: ["React/TypeScript", "Tauri", "Python/FastAPI", "OpenAI GPT-5", "PostgreSQL"],
   },
   {
-    name: "BracketBrain",
+    name: "Job Radar",
     description:
-      "NCAA tournament predictor. Monte Carlo sim over 1,071 games, 7-source pipeline, champion top-3 in 15 of 17 tournaments at 0.166 Brier.",
-    tags: ["Python", "FastAPI", "NumPy/SciPy", "BeautifulSoup", "GitHub Actions"],
-    link: "https://bracket-brain.onrender.com",
+      "Multi-user AI job-search platform that pulls postings daily from employer applicant-tracking systems and matches them to each user's resume and search criteria; includes a live, invite-only Next.js web app.",
+    tags: ["TypeScript", "Next.js", "Supabase/PostgreSQL", "Anthropic API", "Zod"],
+    link: "https://jobradar-daily.vercel.app",
   },
   {
     name: "Portfolio Intel",
     description:
-      "Investment intelligence platform tracking ~3,000 equities. Multi-factor scoring plus Claude-generated, citation-grounded bull/bear theses.",
-    tags: ["Python", "FastAPI", "Next.js", "Supabase/pgvector", "Anthropic API"],
-    link: "https://github.com/mattgennarelli/portfolio-intel",
+      "Investment intelligence platform built to cover ~3,000 US equities through a three-tier universe-watchlist-holdings pipeline; a six-factor engine turns fundamentals and pricing into composite z-scores, ratings, and trades.",
+    tags: ["Python", "FastAPI", "Next.js", "PostgreSQL", "Anthropic API", "Pydantic"],
+    link: "https://portfolio-intel-nine.vercel.app",
+  },
+  {
+    name: "BracketBrain",
+    description:
+      "NCAA tournament prediction engine that simulates each bracket 10,000 times, calibrated on 1,071 tournament games (2008–2025); data pipeline built with BeautifulSoup scrapers and REST APIs.",
+    tags: ["Python", "FastAPI", "NumPy/SciPy/Pandas", "GitHub Actions"],
+    link: "https://bracket-brain-steel.vercel.app",
   },
   {
     name: "AI Resume",
     description:
-      "Conversational AI interface for resume Q&A — this site. Gemini-powered, server-side streaming, resume-grounded.",
+      "Conversational resume Q&A with server-side streaming and guards against off-topic and adversarial prompts.",
     tags: ["Next.js 16", "TypeScript", "Vercel AI SDK", "Gemini API", "Supabase"],
-    link: "https://github.com/mattgennarelli/ai-resume",
+    link: "https://matthewgennarelli.com",
   },
 ];
 
