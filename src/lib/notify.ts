@@ -54,6 +54,30 @@ export async function notifyFailure(error: string, userMessage: string) {
   );
 }
 
+export function notifySelfTestFailed(error: string) {
+  return notifyOwner(
+    { Title: "Chatbot self-test failed", Priority: "high", Tags: "rotating_light" },
+    error.slice(0, 900)
+  );
+}
+
+export function notifySelfTestOk() {
+  return notifyOwner(
+    { Title: "chatbot OK", Tags: "white_check_mark" },
+    "Weekly heartbeat: today's self-test got a real answer."
+  );
+}
+
+async function notifyOwner(headers: Record<string, string>, body: string) {
+  const topic = process.env.NTFY_TOPIC;
+  if (!topic) {
+    console.error("[notify] NTFY_TOPIC not configured, cannot send", headers.Title);
+    return false;
+  }
+  return publish(topic, headers, body);
+}
+
+// Returns whether ntfy accepted the message.
 async function publish(topic: string, headers: Record<string, string>, body: string) {
   // Only needed if the topic is a reserved/protected topic on ntfy.sh
   // (requires an ntfy account + paid plan, or a self-hosted server with auth).
@@ -70,8 +94,10 @@ async function publish(topic: string, headers: Record<string, string>, body: str
       signal: AbortSignal.timeout(5000),
     });
     if (!res.ok) console.error("[notify] ntfy returned", res.status);
+    return res.ok;
   } catch (err) {
     // Best-effort — don't break the chat
     console.error("[notify] Failed to send:", err);
+    return false;
   }
 }

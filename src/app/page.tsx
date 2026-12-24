@@ -3,7 +3,7 @@ import Chat from "@/components/Chat";
 
 export default function Home() {
   return (
-    <main className="flex flex-col h-screen overflow-hidden">
+    <main className="flex flex-col h-dvh overflow-hidden">
       <Hero />
       <Chat />
     </main>

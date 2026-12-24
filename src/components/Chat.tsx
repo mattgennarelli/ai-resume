@@ -190,6 +190,16 @@ export default function Chat() {
                         </ol>
                       ),
                       li: ({ children }) => <li>{children}</li>,
+                      a: ({ href, children }) => (
+                        <a
+                          href={href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="text-accent underline break-words"
+                        >
+                          {children}
+                        </a>
+                      ),
                     }}
                   >
                     {m.content}
@@ -247,7 +257,7 @@ export default function Chat() {
               value={input}
               onChange={handleTextareaInput}
               onKeyDown={handleKeyDown}
-              placeholder="Ask about Matt's experience, projects, or skills..."
+              placeholder="Ask about Matt's work..."
               rows={1}
               className="flex-1 resize-none bg-transparent px-4 py-3 text-sm text-text-primary placeholder:text-text-muted focus:outline-none"
               style={{ maxHeight: "120px" }}

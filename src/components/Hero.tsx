@@ -18,12 +18,12 @@ function LinkedInIcon({ className }: { className?: string }) {
 
 export default function Hero() {
   return (
-    <section className="shrink-0 w-full border-b border-border px-6 py-5 md:py-8">
-      <div className="mx-auto max-w-3xl flex flex-col sm:flex-row items-center sm:items-center gap-4 sm:gap-8">
+    <section className="shrink-0 w-full border-b border-border px-6 py-3 sm:py-5 md:py-8">
+      <div className="mx-auto max-w-3xl flex flex-col sm:flex-row items-center sm:items-center gap-2 sm:gap-8">
         <img
           src="/headshot.jpg"
           alt="Matt Gennarelli"
-          className="h-24 w-24 sm:h-32 sm:w-32 shrink-0 rounded-full border-2 border-border shadow-lg shadow-black/20 object-cover"
+          className="h-16 w-16 sm:h-32 sm:w-32 shrink-0 rounded-full border-2 border-border shadow-lg shadow-black/20 object-cover"
         />
 
         <div className="flex-1 min-w-0 text-center sm:text-left">
