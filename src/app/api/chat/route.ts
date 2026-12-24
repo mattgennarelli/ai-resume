@@ -1,7 +1,8 @@
-import { streamText, convertToModelMessages, createTextStreamResponse } from "ai";
+import { streamText, convertToModelMessages, APICallError } from "ai";
+import { after } from "next/server";
 import { google } from "@ai-sdk/google";
 import { logInteraction } from "@/lib/logger";
-import { notifyNewSession } from "@/lib/notify";
+import { notifyNewSession, notifyFailure } from "@/lib/notify";
 
 // Caps request body size — not a rate limit, just a backstop so a single
 // oversized paste (or a direct curl to the endpoint) can't burn a huge
@@ -10,6 +11,27 @@ import { notifyNewSession } from "@/lib/notify";
 const MAX_BODY_BYTES = 32 * 1024;
 
 class PayloadTooLargeError extends Error {}
+
+const BUSY_MESSAGE =
+  "I'm getting a lot of traffic right now — please try again in a few seconds!";
+const ERROR_MESSAGE =
+  "Sorry, the chat isn't working right now. You can reach Matt using the email at the top of this page.";
+
+// The real reason, including the provider's HTTP status, for logs and alerts.
+function describeError(error: unknown) {
+  if (APICallError.isInstance(error)) {
+    return `${error.statusCode ?? "no status"}: ${error.message}`;
+  }
+  return error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+}
+
+// Only a 429 clears up by itself. Anything else (billing, key, model) does not,
+// so don't tell the visitor to retry in a few seconds.
+function visitorMessage(error: unknown) {
+  return APICallError.isInstance(error) && error.statusCode === 429
+    ? BUSY_MESSAGE
+    : ERROR_MESSAGE;
+}
 
 async function readJsonWithLimit(req: Request, maxBytes: number) {
   const contentLength = req.headers.get("content-length");
@@ -175,77 +197,94 @@ export async function POST(req: Request) {
       lastUserMsg?.parts?.[0]?.text ?? lastUserMsg?.content ?? "";
     const messageCount = messages.length;
 
+    let failure: unknown = null;
+
     const result = streamText({
       model: google("gemini-2.5-flash"),
       system: SYSTEM_PROMPT,
       messages: await convertToModelMessages(messages),
       maxRetries: 0,
+      // Errors are handled from fullStream below.
+      onError: () => {},
     });
 
-    // Wrap the stream to catch errors and collect full response for logging
     let fullResponse = "";
     let streamError: string | null = null;
+    let finished = () => {};
+    const done = new Promise<void>((resolve) => {
+      finished = resolve;
+    });
 
-    const safeStream = new ReadableStream({
-      async start(controller) {
-        try {
-          let chunks = 0;
-          for await (const chunk of result.textStream) {
-            chunks++;
-            fullResponse += chunk;
-            controller.enqueue(new TextEncoder().encode(chunk));
-          }
-          // If the stream completed with no chunks, the API likely errored silently
-          if (chunks === 0) {
-            streamError = "Empty stream — likely rate limited";
-            const fallback =
-              "I'm getting a lot of traffic right now — please try again in a few seconds!";
-            fullResponse = fallback;
-            controller.enqueue(new TextEncoder().encode(fallback));
-          }
-          controller.close();
-        } catch (err: unknown) {
-          const msg = err instanceof Error ? err.message : String(err);
-          streamError = msg;
-          const fallback =
-            msg.includes("429") || msg.includes("quota") || msg.includes("RESOURCE_EXHAUSTED")
-              ? "I'm getting a lot of traffic right now — please try again in a few seconds!"
-              : "Something went wrong. Please try again.";
-          fullResponse = fallback;
-          controller.enqueue(new TextEncoder().encode(fallback));
-          controller.close();
-        } finally {
-          // Log asynchronously — don't block the response
-          logInteraction({
-            session_id: sessionId ?? null,
-            visitor_ip: visitorIp,
-            user_agent: userAgent,
-            referer: referer,
-            page_referrer: pageReferrer ?? null,
-            utm_source: utm?.utm_source ?? null,
-            utm_medium: utm?.utm_medium ?? null,
-            utm_campaign: utm?.utm_campaign ?? null,
-            country: country,
-            city: city,
-            region: region,
-            user_message: userMessage,
-            assistant_response: fullResponse,
-            error: streamError,
-            response_time_ms: Date.now() - startTime,
-            message_count: messageCount,
-          }).catch(() => {});
+    // after() keeps the function alive until logs and alerts have been sent.
+    after(async () => {
+      await done;
 
-          // Notify on first message of a new session
-          if (messageCount === 1) {
-            notifyNewSession({
+      if (streamError) {
+        console.error("[chat] Request failed:", streamError);
+      }
+
+      await Promise.allSettled([
+        logInteraction({
+          session_id: sessionId ?? null,
+          visitor_ip: visitorIp,
+          user_agent: userAgent,
+          referer: referer,
+          page_referrer: pageReferrer ?? null,
+          utm_source: utm?.utm_source ?? null,
+          utm_medium: utm?.utm_medium ?? null,
+          utm_campaign: utm?.utm_campaign ?? null,
+          country: country,
+          city: city,
+          region: region,
+          user_message: userMessage,
+          assistant_response: fullResponse,
+          error: streamError,
+          response_time_ms: Date.now() - startTime,
+          message_count: messageCount,
+        }),
+        streamError ? notifyFailure(streamError, userMessage) : null,
+        // Notify on first message of a new session
+        messageCount === 1
+          ? notifyNewSession({
               country,
               city,
               region,
               page_referrer: pageReferrer ?? null,
               utm_source: utm?.utm_source ?? null,
               user_message: userMessage,
-            }).catch(() => {});
+            })
+          : null,
+      ]);
+    });
+
+    const safeStream = new ReadableStream({
+      async start(controller) {
+        const send = (text: string) => {
+          fullResponse += text;
+          controller.enqueue(new TextEncoder().encode(text));
+        };
+
+        try {
+          // fullStream, not textStream: textStream silently drops errors.
+          for await (const part of result.fullStream) {
+            if (part.type === "text-delta") send(part.text);
+            if (part.type === "error") failure = part.error;
           }
+          if (!failure && !fullResponse) {
+            failure = new Error(`Empty response (finish reason: ${await result.finishReason})`);
+          }
+        } catch (err: unknown) {
+          failure = err;
+        }
+
+        try {
+          if (failure) {
+            streamError = describeError(failure);
+            send((fullResponse ? "\n\n" : "") + visitorMessage(failure));
+          }
+          controller.close();
+        } finally {
+          finished();
         }
       },
     });
@@ -257,38 +296,42 @@ export async function POST(req: Request) {
     if (error instanceof PayloadTooLargeError) {
       return new Response("Request too large.", { status: 413 });
     }
+    // Malformed requests are the caller's fault; don't alert on them.
+    if (error instanceof SyntaxError) {
+      return new Response("Invalid request.", { status: 400 });
+    }
 
-    const message =
-      error instanceof Error ? error.message : "Unknown error";
-    const isRateLimit =
-      message.includes("429") || message.includes("quota") || message.includes("RESOURCE_EXHAUSTED");
-    const text = isRateLimit
-      ? "I'm getting a lot of traffic right now — please try again in a few seconds!"
-      : "Something went wrong. Please try again.";
+    const message = describeError(error);
+    const text = visitorMessage(error);
+    console.error("[chat] Request failed:", message);
 
-    // Log the error
-    logInteraction({
-      session_id: null,
-      visitor_ip: visitorIp,
-      user_agent: userAgent,
-      referer: referer,
-      page_referrer: null,
-      utm_source: null,
-      utm_medium: null,
-      utm_campaign: null,
-      country: country,
-      city: city,
-      region: region,
-      user_message: "(failed to parse)",
-      assistant_response: text,
-      error: message,
-      response_time_ms: Date.now() - startTime,
-      message_count: 0,
-    }).catch(() => {});
+    after(() =>
+      Promise.allSettled([
+        logInteraction({
+          session_id: null,
+          visitor_ip: visitorIp,
+          user_agent: userAgent,
+          referer: referer,
+          page_referrer: null,
+          utm_source: null,
+          utm_medium: null,
+          utm_campaign: null,
+          country: country,
+          city: city,
+          region: region,
+          user_message: "(failed to parse)",
+          assistant_response: text,
+          error: message,
+          response_time_ms: Date.now() - startTime,
+          message_count: 0,
+        }),
+        notifyFailure(message, "(request failed before reaching the model)"),
+      ])
+    );
 
     return new Response(text, {
       status: 200,
-      headers: { "Content-Type": "text/plain" },
+      headers: { "Content-Type": "text/plain; charset=utf-8" },
     });
   }
 }

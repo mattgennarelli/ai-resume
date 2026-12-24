@@ -24,10 +24,37 @@ export async function notifyNewSession(visitor: VisitorInfo) {
       ? `via ${visitor.page_referrer}`
       : "Direct";
 
-  const headers: Record<string, string> = {
-    Title: `New visitor from ${location}`,
-    Tags: "wave",
-  };
+  await publish(
+    topic,
+    { Title: `New visitor from ${location}`, Tags: "wave" },
+    `${source}\n"${visitor.user_message}"`
+  );
+}
+
+// One alert per distinct error every 10 minutes (per server instance), so an
+// outage doesn't bury the phone or hit ntfy's rate limit.
+const ALERT_INTERVAL_MS = 10 * 60 * 1000;
+const lastAlert = new Map<string, number>();
+
+export async function notifyFailure(error: string, userMessage: string) {
+  const topic = process.env.NTFY_TOPIC;
+  if (!topic) {
+    console.warn("[notify] NTFY_TOPIC not configured, skipping failure alert");
+    return;
+  }
+
+  const now = Date.now();
+  if (now - (lastAlert.get(error) ?? 0) < ALERT_INTERVAL_MS) return;
+  lastAlert.set(error, now);
+
+  await publish(
+    topic,
+    { Title: "Resume chatbot failed", Priority: "high", Tags: "rotating_light" },
+    `${error.slice(0, 600)}\n\nQuestion: "${userMessage.slice(0, 300)}"`
+  );
+}
+
+async function publish(topic: string, headers: Record<string, string>, body: string) {
   // Only needed if the topic is a reserved/protected topic on ntfy.sh
   // (requires an ntfy account + paid plan, or a self-hosted server with auth).
   // A plain unreserved topic ignores this header but publishing still works.
@@ -36,12 +63,15 @@ export async function notifyNewSession(visitor: VisitorInfo) {
   }
 
   try {
-    await fetch(`https://ntfy.sh/${topic}`, {
+    const res = await fetch(`https://ntfy.sh/${topic}`, {
       method: "POST",
       headers,
-      body: `${source}\n"${visitor.user_message}"`,
+      body,
+      signal: AbortSignal.timeout(5000),
     });
-  } catch {
+    if (!res.ok) console.error("[notify] ntfy returned", res.status);
+  } catch (err) {
     // Best-effort — don't break the chat
+    console.error("[notify] Failed to send:", err);
   }
 }
