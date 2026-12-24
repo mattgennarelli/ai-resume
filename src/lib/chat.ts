@@ -55,6 +55,8 @@ export async function generateReply(
         model: google(model),
         system: SYSTEM_PROMPT,
         messages,
+        // Low, so answers stay close to the resume's own wording.
+        temperature: 0.2,
         maxRetries: 0,
         abortSignal: AbortSignal.any([
           slow.signal,
