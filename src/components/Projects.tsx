@@ -12,21 +12,21 @@ const PROJECTS = [
     description:
       "Multi-user AI job-search platform that pulls postings daily from employer applicant-tracking systems and matches them to each user's resume and search criteria; includes a live, invite-only Next.js web app.",
     tags: ["TypeScript", "Next.js", "Supabase/PostgreSQL", "Anthropic API", "Zod"],
-    link: "https://jobradar-daily.vercel.app",
+    link: "https://github.com/mattgennarelli/job-radar-public",
   },
   {
     name: "Portfolio Intel",
     description:
       "Investment intelligence platform built to cover ~3,000 US equities through a three-tier universe-watchlist-holdings pipeline; a six-factor engine turns fundamentals and pricing into composite z-scores, ratings, and trades.",
     tags: ["Python", "FastAPI", "Next.js", "PostgreSQL", "Anthropic API", "Pydantic"],
-    link: "https://portfolio-intel-nine.vercel.app",
+    link: "https://github.com/mattgennarelli/portfolio-intel",
   },
   {
     name: "BracketBrain",
     description:
       "NCAA tournament prediction engine that simulates each bracket 10,000 times, calibrated on 1,071 tournament games (2008–2025); data pipeline built with BeautifulSoup scrapers and REST APIs.",
     tags: ["Python", "FastAPI", "NumPy/SciPy/Pandas", "GitHub Actions"],
-    link: "https://bracket-brain-steel.vercel.app",
+    link: "https://github.com/mattgennarelli/bracket-brain",
   },
   {
     name: "AI Resume",

@@ -50,7 +50,7 @@ export async function notifyFailure(error: string, userMessage: string) {
   await publish(
     topic,
     { Title: "Resume chatbot failed", Priority: "high", Tags: "rotating_light" },
-    `${error.slice(0, 600)}\n\nQuestion: "${userMessage.slice(0, 300)}"`
+    `${error.slice(0, 900)}\n\nQuestion: "${userMessage.slice(0, 300)}"`
   );
 }
 
